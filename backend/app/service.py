@@ -6,7 +6,8 @@ import httpx
 import pandas as pd
 
 from .aqi import compute_aqi, to_category
-from .config import HISTORY_DISPLAY_HOURS, HISTORY_HOURS, HORIZON, LOCATION_NAME, MODEL_NAME, TIMEZONE
+from .config import (HISTORY_DISPLAY_HOURS, HISTORY_HOURS, HORIZON, HTTP_TIMEOUT_SECONDS, LOCATION_NAME,
+                     MODEL_NAME, TIMEZONE)
 from .features import EXOG_FEATURES, add_time_features, clean_hourly
 from .forecaster import RecursiveForecaster
 from .open_meteo import fetch_air_quality, fetch_weather
@@ -30,22 +31,21 @@ def _local(ts: pd.Timestamp):
 
 
 class ForecastService:
-    def __init__(self, forecaster: RecursiveForecaster, client: httpx.AsyncClient):
+    def __init__(self, forecaster: RecursiveForecaster):
         self._forecaster = forecaster
-        self._client = client
-        self._lock = asyncio.Lock()
         self._cache: tuple[pd.Timestamp, ForecastResponse] | None = None
 
     async def get_forecast(self) -> ForecastResponse:
         """Return the forecast for the current hour, recomputing only when the hour changes."""
         t = current_hour()
-        async with self._lock:
-            if self._cache is None or self._cache[0] != t:
-                self._cache = (t, await self._build(t))
-            return self._cache[1]
+        if self._cache is None or self._cache[0] != t:
+            self._cache = (t, await self._build(t))
+        return self._cache[1]
 
     async def _build(self, t: pd.Timestamp) -> ForecastResponse:
-        air_raw, weather_raw = await asyncio.gather(fetch_air_quality(self._client), fetch_weather(self._client))
+        # A short-lived client per refresh works on both long-running servers and serverless functions.
+        async with httpx.AsyncClient(timeout=HTTP_TIMEOUT_SECONDS) as client:
+            air_raw, weather_raw = await asyncio.gather(fetch_air_quality(client), fetch_weather(client))
 
         air = clean_hourly(air_raw, non_negative=["pm25", "pm10"])
         air["aqi"] = compute_aqi(air["pm25"].to_numpy(), air["pm10"].to_numpy())

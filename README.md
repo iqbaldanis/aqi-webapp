@@ -14,6 +14,7 @@ aqi-webapp/
 │   │   ├── service.py       menyusun respons + cache per jam
 │   │   ├── schemas.py       kontrak JSON
 │   │   └── main.py          endpoint /api/forecast & /api/evaluation
+│   ├── index.py             titik masuk untuk Vercel
 │   ├── models/xgboost.json  model (format native XGBoost)
 │   ├── data/evaluation.json ringkasan hasil ketiga notebook
 │   └── requirements.txt
@@ -51,33 +52,30 @@ npm run dev
 
 Buka http://localhost:5173.
 
-## Deploy gratis: Render (backend) + Vercel (frontend)
+## Deploy gratis di Vercel (backend + frontend, tanpa kartu)
 
-Upload proyek ke GitHub terlebih dahulu.
+Upload proyek ke GitHub terlebih dahulu. Repo yang sama dipakai untuk **dua project Vercel**.
 
-**Backend di Render** → New → Web Service → pilih repo:
+**1. Backend** → vercel.com → Add New → Project → import repo:
 
 | Pengaturan | Nilai |
 |---|---|
 | Root Directory | `backend` |
-| Runtime | Python 3 |
-| Build Command | `pip install -r requirements.txt` |
-| Start Command | `uvicorn app.main:app --host 0.0.0.0 --port $PORT` |
-| Instance Type | Free |
-| Environment variable `PYTHON_VERSION` | versi Python 3.13 (misalnya `3.13.5`) |
-| Environment variable `ALLOWED_ORIGINS` | URL Vercel kamu, misalnya `https://aqi-jakarta.vercel.app` |
+| Framework Preset | FastAPI (biasanya terdeteksi otomatis) |
 
-Paket gratis Render akan "tidur" setelah 15 menit tanpa request. Request pertama setelah itu butuh sekitar 1 menit, dan frontend sudah menampilkan pesan tunggu untuk kasus ini.
+Versi Python diatur oleh `backend/.python-version` (3.14) dan titik masuknya `backend/index.py`. Setelah deploy, tes `URL-BACKEND/docs`.
 
-**Frontend di Vercel** → Add New Project → pilih repo:
+**2. Frontend** → Add New → Project → import repo yang sama sekali lagi:
 
 | Pengaturan | Nilai |
 |---|---|
 | Root Directory | `frontend` |
 | Framework Preset | Vite |
-| Environment variable `VITE_API_BASE_URL` | URL Render kamu, misalnya `https://aqi-jakarta-api.onrender.com` (tanpa `/` di akhir) |
+| Environment variable `VITE_API_BASE_URL` | URL backend, tanpa `/` di akhir |
 
-Setelah Vercel memberi URL, masukkan URL itu ke `ALLOWED_ORIGINS` di Render, lalu redeploy backend.
+**3. CORS** → project backend → Settings → Environment Variables → tambahkan `ALLOWED_ORIGINS` = URL frontend (`https://...vercel.app`, tanpa `/` di akhir). Lalu buka Deployments → ⋯ → **Redeploy**, karena perubahan environment variable baru berlaku setelah redeploy.
+
+Backend memakai `xgboost-cpu` (bukan `xgboost`) supaya ukuran paket muat di batas fungsi Python Vercel.
 
 ## Konsistensi dengan training
 
