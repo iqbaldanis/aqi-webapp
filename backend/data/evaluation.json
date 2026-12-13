@@ -1,0 +1,27 @@
+{
+  "test_period": {"start": "2026-02-24", "end": "2026-12-07"},
+  "simulation_windows": 556,
+  "models": [
+    {"name": "XGBoost", "kind": "model", "cv_rmse_mean": 9.844, "cv_rmse_std": 0.516, "rmse_h1": 5.559,
+     "rmse_day1": 21.974, "rmse_day2": 24.127, "r2_day1": 0.567, "r2_day2": 0.474,
+     "balanced_accuracy": 0.495, "macro_f1": 0.476},
+    {"name": "Random Forest", "kind": "model", "cv_rmse_mean": 10.303, "cv_rmse_std": 0.580, "rmse_h1": 5.276,
+     "rmse_day1": 22.657, "rmse_day2": 24.177, "r2_day1": 0.539, "r2_day2": 0.471,
+     "balanced_accuracy": 0.338, "macro_f1": 0.352},
+    {"name": "MLP", "kind": "model", "cv_rmse_mean": 16.247, "cv_rmse_std": 9.149, "rmse_h1": 6.806,
+     "rmse_day1": 26.509, "rmse_day2": 28.803, "r2_day1": 0.370, "r2_day2": 0.250,
+     "balanced_accuracy": 0.487, "macro_f1": 0.402},
+    {"name": "Persistence", "kind": "baseline", "cv_rmse_mean": null, "cv_rmse_std": null, "rmse_h1": 6.310,
+     "rmse_day1": 41.569, "rmse_day2": 45.333, "r2_day1": -0.550, "r2_day2": -0.858,
+     "balanced_accuracy": 0.318, "macro_f1": 0.268},
+    {"name": "Dummy Mean", "kind": "baseline", "cv_rmse_mean": null, "cv_rmse_std": null, "rmse_h1": 33.799,
+     "rmse_day1": 33.428, "rmse_day2": 33.309, "r2_day1": -0.002, "r2_day2": -0.003,
+     "balanced_accuracy": 0.200, "macro_f1": 0.111}
+  ],
+  "limitations": [
+    "Akumulasi error recursive: setiap prediksi diumpankan kembali sebagai input jam berikutnya, sehingga kesalahan di jam awal ikut terbawa sampai H+48. Puncak polusi cenderung diprediksi lebih rendah dari aktual.",
+    "Train–serve skew cuaca: saat evaluasi, model memakai cuaca aktual historis, sedangkan di aplikasi ini memakai ramalan cuaca Open-Meteo yang memiliki error sendiri, sehingga akurasi nyata bisa lebih rendah dari angka evaluasi.",
+    "Data polutan berasal dari estimasi model CAMS (Open-Meteo), bukan pembacaan sensor di lapangan.",
+    "Data Test hanya berisi 6 jam kategori Very Unhealthy dan tidak ada Hazardous, sehingga performa pada kategori tersebut belum teruji."
+  ]
+}
